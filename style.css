@@ -818,3 +818,178 @@ h2 {
     padding: 0.5rem 1rem;
     font-size: 0.75rem;
 }
+
+/* Arcade zine art direction: bold frames, playful labels, same dark and green palette */
+:root {
+    --bg-color: #040906;
+    --card-bg: #0a0f0c;
+    --card-bg-hover: #111a14;
+    --text-primary: #f1f3ed;
+    --text-secondary: #aab4ad;
+    --border-color: #2b3a31;
+    --accent-primary: #00ff7f;
+    --container-width: 1240px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+    background-color: var(--bg-color);
+    background-image: linear-gradient(135deg, rgba(0,255,127,.025) 25%, transparent 25%, transparent 50%, rgba(0,255,127,.025) 50%, rgba(0,255,127,.025) 75%, transparent 75%);
+    background-size: 8px 8px;
+}
+.navbar { background: rgba(4,9,6,.94); border-bottom: 2px solid var(--accent-primary); }
+.logo { font-size: 1.8rem; font-weight: 700; letter-spacing: -2px; }
+.nav-links { gap: clamp(1rem, 2.5vw, 2.5rem); }
+.nav-links a { font-size: .82rem; text-transform: uppercase; letter-spacing: 1.4px; }
+.nav-links a:hover, .nav-links a.active { color: var(--accent-primary); }
+.secret-banana { right: max(1.25rem, calc((100vw - 1240px)/2)); }
+
+.hero { height: min(94vh, 900px); min-height: 680px; overflow: hidden; }
+.hero-bg {
+    background: radial-gradient(ellipse at 75% 52%, rgba(0,255,127,.1), transparent 30%), var(--bg-color);
+}
+.hero-bg:after {
+    content: 'PLAYER 01  /  GAME DEVELOPER';
+    position: absolute; right: -2.8rem; top: 46%; transform: rotate(90deg);
+    color: var(--accent-primary); font-size: .65rem; font-weight: 600; letter-spacing: 3px;
+}
+.hero-content { align-items: flex-start; text-align: left; margin-top: 0; padding-top: 4vh; max-width: 1240px; }
+.hero .tagline {
+    color: var(--bg-color); background: var(--accent-primary); padding: .45rem .7rem;
+    font-size: .7rem; font-weight: 700; letter-spacing: 2px; transform: rotate(-1.5deg);
+}
+.hero .tagline:before { content: none; }
+.hero h1 {
+    max-width: 930px; margin: 1.5rem 0 1.3rem; font-size: clamp(4.5rem, 10.3vw, 9.2rem);
+    line-height: .84; letter-spacing: -.075em; font-weight: 700;
+}
+.hero h1 .gradient-text { display: block; color: var(--accent-primary); -webkit-text-stroke: 0; }
+.hero p { margin: 0 0 2rem; max-width: 475px; color: #b7c0b9; font-size: 1.1rem; }
+.hero-content:after {
+    content: 'MAKE\A GAMES\A HAVE\A FUN'; white-space: pre; position: absolute; right: 4rem; top: 27%;
+    color: transparent; -webkit-text-stroke: 1px rgba(241,243,237,.35); font-size: clamp(2.4rem, 5vw, 4.8rem);
+    font-weight: 700; line-height: .9; letter-spacing: -.06em; transform: rotate(4deg); pointer-events: none;
+}
+.cta-group { gap: .8rem; }
+.btn { border: 2px solid var(--accent-primary); border-radius: 3px; font-weight: 700; }
+.btn-primary { box-shadow: 4px 4px 0 #f1f3ed; }
+.btn-primary:hover { box-shadow: 0 0 0 transparent; transform: translate(3px,3px); }
+.btn-outline { border-color: #77847a; }
+.btn-outline:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+.scroll-down-hint { left: auto; right: max(2rem, calc((100vw - 1240px)/2)); transform: none; bottom: 3rem; color: var(--accent-primary); font-size: 1.2rem; }
+
+.projects, .about, .skills { padding: clamp(5rem, 9vw, 8rem) 0; }
+.section-header { border: 0; margin-bottom: 2.5rem; padding: 0; }
+.section-header .section-tag { color: var(--accent-primary); margin-bottom: .7rem; font-weight: 700; letter-spacing: 2px; }
+h2 { font-size: clamp(2.6rem, 5.3vw, 5rem); line-height: .95; letter-spacing: -.065em; font-weight: 700; }
+.projects-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.project-card:nth-child(n) {
+    grid-column: auto; margin: 0; position: relative; overflow: hidden;
+    border: 2px solid var(--border-color); border-radius: 6px; background: var(--card-bg);
+    box-shadow: 6px 6px 0 rgba(0,255,127,.12); transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.project-card:hover { border-color: var(--accent-primary); box-shadow: 9px 9px 0 rgba(0,255,127,.25); transform: translate(-3px,-3px); }
+.projects-grid { counter-reset: game; }
+.project-card:before {
+    content: 'GAME 0' counter(game); counter-increment: game; position: absolute; z-index: 3;
+    top: .8rem; left: .8rem; padding: .35rem .55rem; background: var(--accent-primary); color: var(--bg-color);
+    border-radius: 2px; font-size: .62rem; font-weight: 700; letter-spacing: 1px;
+}
+.card-image { height: clamp(220px, 27vw, 340px); border-bottom: 2px solid var(--border-color); }
+.card-image img { filter: saturate(1.02); transition: transform .4s ease; }
+.project-card:hover .card-image img { transform: scale(1.035); }
+.card-content { padding: clamp(1.25rem, 2.5vw, 2rem); }
+.card-meta { color: var(--accent-primary); font-weight: 600; font-size: .68rem; letter-spacing: 1.3px; }
+.card-content h3 { font-weight: 700; font-size: clamp(1.8rem, 3vw, 2.5rem); letter-spacing: -.055em; }
+.card-content p { color: #b7c0b9; }
+.tech-challenge { padding: .4rem 0 .4rem .8rem; border-left: 2px solid var(--accent-primary); background: transparent; border-radius: 0; }
+.card-buttons { margin-top: .2rem; }
+.btn-sm { padding: .55rem .8rem; font-size: .7rem; }
+.tech-stack { border-color: var(--border-color); }
+.tech-stack span { color: #b7c0b9; }
+
+.about { border-block: 1px solid var(--border-color); background: rgba(7,13,9,.75); }
+.about-grid { grid-template-columns: minmax(210px, .75fr) 1.25fr; gap: clamp(2rem, 6vw, 5rem); }
+.about-image { aspect-ratio: 1 / 1.1; border: 3px solid var(--accent-primary); border-radius: 6px; background: var(--card-bg); transform: rotate(-2deg); }
+.about-image:after { content: none; }
+.about-image img { filter: saturate(.82); }
+.about-text .highlight { color: var(--accent-primary); font-size: clamp(1.55rem, 3vw, 2.25rem); font-weight: 600; line-height: 1.15; }
+.about-text p { color: #b7c0b9; }
+.about-stats { grid-column: 2; gap: .75rem; margin-top: -.5rem; }
+.stat-card { padding: 1.15rem; border: 1px solid var(--border-color); border-radius: 4px; background: #080e0a; }
+.stat-card h3 { color: var(--accent-primary); font-size: .68rem; }
+.stat-card p { color: var(--text-primary); font-size: .98rem; line-height: 1.35; }
+.skills-grid { grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: .8rem; border: 0; background: transparent; }
+.skill-card { min-height: 205px; padding: 1.5rem; border: 1px solid var(--border-color); border-radius: 5px; background: #080e0a; }
+.skill-card:nth-child(3n + 2) { border-bottom: 3px solid var(--accent-primary); }
+.skill-card:hover { background: var(--card-bg-hover); border-color: var(--accent-primary); transform: translateY(-3px); }
+.skill-card i, .skill-card img { color: var(--accent-primary); opacity: 1; }
+.footer { padding: 5rem 0; border-top: 2px solid var(--accent-primary); background: #060b08; }
+.footer-content { grid-template-columns: 1.5fr 1fr; }
+.email-link { display: inline-block; border-bottom: 2px solid var(--accent-primary); font-weight: 600; }
+.social-links a { color: var(--accent-primary); }
+::selection { color: var(--bg-color); background: var(--accent-primary); }
+::-webkit-scrollbar-thumb:hover { background: var(--accent-primary); }
+
+@media (max-width: 768px) {
+    .hero { min-height: 650px; height: 90vh; }
+    .hero-content { padding-top: 2vh; }
+    .hero h1 { font-size: clamp(3.8rem, 15vw, 6rem); }
+    .hero-content:after { right: 2rem; top: auto; bottom: 8rem; font-size: 2.6rem; opacity: .7; }
+    .hero-bg:after { right: -3.1rem; top: 42%; font-size: .55rem; }
+    .scroll-down-hint { right: 2rem; bottom: 2rem; }
+    .projects-grid { grid-template-columns: 1fr; }
+    .project-card:nth-child(n) { grid-column: 1; }
+    .card-image { height: 240px; }
+    .about-grid { grid-template-columns: 1fr; gap: 2rem; }
+    .about-image { max-width: 300px; }
+    .about-stats { grid-column: 1; grid-template-columns: 1fr; margin-top: 0; }
+}
+@media (pointer: coarse) {
+    body, a, button, .project-card, .hamburger { cursor: auto; }
+    .cursor-dot, .click-anim { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *:before, *:after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* Put Daan's core game development tools first and give them room to lead. */
+.skills-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: stretch; }
+.skill-card { grid-column: span 2; }
+.skill-card-primary {
+    grid-column: span 3;
+    min-height: 250px;
+    position: relative;
+    overflow: hidden;
+    padding: 2rem;
+    border: 2px solid var(--accent-primary);
+    background: linear-gradient(135deg, rgba(0,255,127,.13), rgba(8,14,10,.98) 66%);
+    box-shadow: 5px 5px 0 rgba(0,255,127,.16);
+}
+.skill-card-primary:before {
+    content: 'MY MAIN TOOL';
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    padding: .3rem .5rem;
+    border: 1px solid rgba(0,255,127,.65);
+    color: var(--accent-primary);
+    font-size: .58rem;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+}
+.skill-card-primary i { font-size: 2.5rem; width: 2.5rem; height: 2.5rem; margin-bottom: 1.25rem; }
+.skill-card-primary h3 { font-size: 1.8rem; margin-bottom: .7rem; }
+.skill-card-primary .skill-desc { max-width: 34ch; font-size: 1rem; }
+.skill-card-primary:nth-child(3n + 2) { border-bottom: 2px solid var(--accent-primary); }
+
+@media (max-width: 768px) {
+    .skills-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .skill-card { grid-column: span 1; }
+    .skill-card-primary { grid-column: span 2; min-height: 220px; }
+}
+@media (max-width: 480px) {
+    .skills-grid { grid-template-columns: 1fr; }
+    .skill-card, .skill-card-primary { grid-column: 1; }
+    .skill-card-primary { min-height: 205px; }
+}

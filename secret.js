@@ -1,97 +1,95 @@
-// Custom Cursor Logic copied from main script so it handles the Crosshair over canvas nicely
-const cursorDot = document.querySelector('.cursor-dot');
-window.addEventListener('mousemove', (e) => {
-    cursorDot.style.left = `${e.clientX}px`;
-    cursorDot.style.top = `${e.clientY}px`;
-});
-document.addEventListener('mousedown', () => {
-    cursorDot.style.transform = 'translate(-50%, -50%) scale(0.5)';
-});
-document.addEventListener('mouseup', () => {
-    cursorDot.style.transform = 'translate(-50%, -50%) scale(1)';
-});
-
-const returnBtn = document.querySelector('.return-btn');
-returnBtn.addEventListener('mouseenter', () => {
-    cursorDot.style.width = '30px';
-    cursorDot.style.height = '30px';
-});
-returnBtn.addEventListener('mouseleave', () => {
-    cursorDot.style.width = '10px';
-    cursorDot.style.height = '10px';
-});
-
-// Game Logic
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const scoreDisplay = document.getElementById('scoreDisplay');
+const bestDisplay = document.getElementById('bestDisplay');
+const timeDisplay = document.getElementById('timeDisplay');
+const overlay = document.getElementById('gameOverlay');
+const overlayTitle = document.getElementById('overlayTitle');
+const overlayMessage = document.getElementById('overlayMessage');
+const startButton = document.getElementById('startButton');
+const pauseButton = document.getElementById('pauseButton');
 
-// Pre-render the banana emoji as an image to drastically improve canvas rendering performance
-const preRenderedBanana = document.createElement('canvas');
-preRenderedBanana.width = 120;
-preRenderedBanana.height = 120;
-const pctx = preRenderedBanana.getContext('2d');
-pctx.font = '100px Arial';
-pctx.textAlign = 'center';
-pctx.textBaseline = 'middle';
-pctx.fillText('🍌', 60, 60);
-
+const ROUND_SECONDS = 30;
+const MAX_BANANAS = 24;
+const BEST_SCORE_KEY = 'bananaBlitzBest';
 let width = window.innerWidth;
 let height = window.innerHeight;
-canvas.width = width;
-canvas.height = height;
-
-window.addEventListener('resize', () => {
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = width;
-    canvas.height = height;
-});
-
+let pixelRatio = 1;
 let score = 0;
+let bestScore = readBestScore();
+let timeLeft = ROUND_SECONDS;
+let gameState = 'ready';
+let lastFrame = 0;
+let lastHitTime = 0;
+let combo = 0;
+let spawnTimer = null;
 const bananas = [];
 const particles = [];
-const MAX_BANANAS = 25; 
+
+bestDisplay.textContent = formatScore(bestScore);
+
+const bananaSprite = document.createElement('canvas');
+bananaSprite.width = 120;
+bananaSprite.height = 120;
+const bananaContext = bananaSprite.getContext('2d');
+bananaContext.font = '100px Arial';
+bananaContext.textAlign = 'center';
+bananaContext.textBaseline = 'middle';
+bananaContext.fillText('🍌', 60, 60);
+
+function formatScore(value) {
+    return String(value).padStart(4, '0');
+}
+
+function readBestScore() {
+    try {
+        return Number(localStorage.getItem(BEST_SCORE_KEY)) || 0;
+    } catch (error) {
+        return 0;
+    }
+}
+
+function resizeCanvas() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * pixelRatio);
+    canvas.height = Math.round(height * pixelRatio);
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
 
 class Banana {
     constructor() {
-        this.size = Math.random() * 30 + 40; 
-        this.radius = this.size * 0.4; // Slightly smaller than half for tight hitbox
+        this.size = Math.random() * 30 + 40;
+        this.radius = this.size * 0.4;
         this.mass = this.size;
-        
-        // Ensure they spawn randomly across the screen
-        this.x = Math.random() * (width - this.size * 2) + this.size;
-        this.y = Math.random() * (height - this.size * 2) + this.size; 
-        
-        // Zero gravity, constant bouncing speed in a random direction
+        const margin = this.radius;
+        this.x = margin + Math.random() * Math.max(1, width - margin * 2);
+        const top = Math.min(125, height * 0.2);
+        const bottom = Math.max(top, height - margin);
+        this.y = top + Math.random() * Math.max(1, bottom - top);
         const speed = (Math.random() * 4 + 3) * 0.65;
         const angle = Math.random() * Math.PI * 2;
-        this.vx = Math.cos(angle) * speed; 
-        this.vy = Math.sin(angle) * speed; 
-        
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
         this.rotation = Math.random() * Math.PI * 2;
         this.rotSpeed = (Math.random() - 0.5) * 0.1;
     }
 
-    update() {
-        this.x += this.vx;
-        this.y += this.vy;
-        this.rotation += this.rotSpeed;
-
-        // Perfect elastic reflection on window borders
-        if (this.x < this.radius) {
-            this.x = this.radius;
-            this.vx *= -1;
-        } else if (this.x > width - this.radius) {
-            this.x = width - this.radius;
+    update(step) {
+        this.x += this.vx * step;
+        this.y += this.vy * step;
+        this.rotation += this.rotSpeed * step;
+        const maxX = Math.max(this.radius, width - this.radius);
+        const maxY = Math.max(this.radius, height - this.radius);
+        if (this.x < this.radius || this.x > maxX) {
+            this.x = Math.min(maxX, Math.max(this.radius, this.x));
             this.vx *= -1;
         }
-        
-        if (this.y < this.radius) {
-            this.y = this.radius;
-            this.vy *= -1;
-        } else if (this.y > height - this.radius) {
-            this.y = height - this.radius;
+        if (this.y < this.radius || this.y > maxY) {
+            this.y = Math.min(maxY, Math.max(this.radius, this.y));
             this.vy *= -1;
         }
     }
@@ -100,8 +98,7 @@ class Banana {
         ctx.save();
         ctx.translate(this.x, this.y);
         ctx.rotate(this.rotation);
-        // Draw the pre-rendered image instead of slow native text-rendering
-        ctx.drawImage(preRenderedBanana, -this.size / 2, -this.size / 2, this.size, this.size);
+        ctx.drawImage(bananaSprite, -this.size / 2, -this.size / 2, this.size, this.size);
         ctx.restore();
     }
 }
@@ -111,125 +108,178 @@ class Particle {
         this.x = x;
         this.y = y;
         const angle = Math.random() * Math.PI * 2;
-        const speed = Math.random() * 10 + 5;
+        const speed = Math.random() * 9 + 3;
         this.vx = Math.cos(angle) * speed;
         this.vy = Math.sin(angle) * speed;
         this.life = 1;
-        this.decay = Math.random() * 0.05 + 0.02;
-        this.size = Math.random() * 6 + 2;
-        this.color = Math.random() > 0.5 ? '#FFEB3B' : '#FFF59D'; // Yellows
+        this.decay = Math.random() * 0.045 + 0.025;
+        this.size = Math.random() * 5 + 2;
+        this.color = Math.random() > 0.5 ? '#00ff7f' : '#f1f3ed';
     }
 
-    update() {
-        this.x += this.vx;
-        this.y += this.vy;
-        this.life -= this.decay;
-        this.vy += 0.2; // keep slight gravity on the particles!
+    update(step) {
+        this.x += this.vx * step;
+        this.y += this.vy * step;
+        this.life -= this.decay * step;
+        this.vy += 0.18 * step;
     }
 
     draw() {
+        ctx.save();
         ctx.globalAlpha = Math.max(0, this.life);
         ctx.fillStyle = this.color;
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
         ctx.fill();
-        ctx.globalAlpha = 1;
+        ctx.restore();
     }
 }
 
-function resolveCollision(b1, b2) {
-    const dx = b2.x - b1.x;
-    const dy = b2.y - b1.y;
+function resolveCollision(first, second) {
+    const dx = second.x - first.x;
+    const dy = second.y - first.y;
     const distance = Math.hypot(dx, dy);
-    const minDistance = b1.radius + b2.radius;
-    
-    // Check if the bananas are colliding
-    if (distance < minDistance) {
-        // Resolve overlap so they don't stick to each other
-        const overlap = minDistance - distance;
-        const distToUse = distance === 0 ? 0.01 : distance;
-        const nx = dx / distToUse;
-        const ny = dy / distToUse;
-        
-        b1.x -= nx * (overlap / 2);
-        b1.y -= ny * (overlap / 2);
-        b2.x += nx * (overlap / 2);
-        b2.y += ny * (overlap / 2);
-        
-        // Elastic collision math to transfer momentum
-        const kx = b1.vx - b2.vx;
-        const ky = b1.vy - b2.vy;
-        
-        const p = 2.0 * (nx * kx + ny * ky) / (b1.mass + b2.mass);
-        
-        b1.vx = b1.vx - p * b2.mass * nx;
-        b1.vy = b1.vy - p * b2.mass * ny;
-        b2.vx = b2.vx + p * b1.mass * nx;
-        b2.vy = b2.vy + p * b1.mass * ny;
-    }
+    const minimum = first.radius + second.radius;
+    if (distance >= minimum) return;
+
+    const safeDistance = distance || 0.01;
+    const nx = dx / safeDistance;
+    const ny = dy / safeDistance;
+    const overlap = minimum - safeDistance;
+    first.x -= nx * overlap / 2;
+    first.y -= ny * overlap / 2;
+    second.x += nx * overlap / 2;
+    second.y += ny * overlap / 2;
+
+    const relativeX = first.vx - second.vx;
+    const relativeY = first.vy - second.vy;
+    const impulse = 2 * (nx * relativeX + ny * relativeY) / (first.mass + second.mass);
+    first.vx -= impulse * second.mass * nx;
+    first.vy -= impulse * second.mass * ny;
+    second.vx += impulse * first.mass * nx;
+    second.vy += impulse * first.mass * ny;
 }
 
 function spawnBanana() {
-    if (bananas.length < MAX_BANANAS) {
-        bananas.push(new Banana());
-    }
-    // Random spawn rate between 300ms and 1200ms
-    setTimeout(spawnBanana, Math.random() * 900 + 300);
+    if (gameState !== 'playing') return;
+    if (bananas.length < MAX_BANANAS) bananas.push(new Banana());
+    spawnTimer = window.setTimeout(spawnBanana, Math.random() * 650 + 350);
 }
 
-// Removed expensive DOM click-ring layout thrashing to keep spam-clicking performant
+function updateScore() {
+    scoreDisplay.textContent = formatScore(score);
+}
 
-canvas.addEventListener('mousedown', (e) => {
-    const rect = canvas.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
+function showOverlay(title, message, buttonText) {
+    overlayTitle.textContent = title;
+    overlayMessage.textContent = message;
+    startButton.textContent = buttonText;
+    overlay.hidden = false;
+    startButton.focus();
+}
 
-    let hit = false;
-    for (let i = bananas.length - 1; i >= 0; i--) {
-        const b = bananas[i];
-        const dist = Math.hypot(mouseX - b.x, mouseY - b.y);
-        
-        if (dist < b.radius * 1.5) { // generous hit box
-            bananas.splice(i, 1);
-            score += 15;
-            scoreDisplay.innerText = score.toString().padStart(4, '0');
+function startRound() {
+    window.clearTimeout(spawnTimer);
+    bananas.length = 0;
+    particles.length = 0;
+    score = 0;
+    combo = 0;
+    timeLeft = ROUND_SECONDS;
+    lastHitTime = 0;
+    gameState = 'playing';
+    updateScore();
+    timeDisplay.textContent = String(ROUND_SECONDS);
+    overlay.hidden = true;
+    pauseButton.hidden = false;
+    pauseButton.textContent = 'Pause';
+    lastFrame = performance.now();
+    spawnBanana();
+}
 
-            // Spawn explosive particles
-            for(let p = 0; p < 25; p++) {
-                particles.push(new Particle(b.x, b.y));
-            }
-            hit = true;
-            break; // Destroy only one per click
-        }
+function resumeRound() {
+    gameState = 'playing';
+    overlay.hidden = true;
+    pauseButton.textContent = 'Pause';
+    lastFrame = performance.now();
+    spawnBanana();
+}
+
+function finishRound() {
+    gameState = 'finished';
+    window.clearTimeout(spawnTimer);
+    pauseButton.hidden = true;
+    if (score > bestScore) {
+        bestScore = score;
+        bestDisplay.textContent = formatScore(bestScore);
+        try { localStorage.setItem(BEST_SCORE_KEY, String(bestScore)); } catch (error) { /* Best score stays for this visit. */ }
+    }
+    showOverlay('Time’s up!', `You caught ${score} points worth of bananas. Your best is ${bestScore}.`, 'Play again');
+}
+
+startButton.addEventListener('click', () => {
+    if (gameState === 'paused') resumeRound();
+    else startRound();
+});
+
+pauseButton.addEventListener('click', () => {
+    if (gameState === 'playing') {
+        gameState = 'paused';
+        pauseButton.textContent = 'Resume';
+        showOverlay('Paused', 'The bananas can wait. Ready when you are.', 'Resume');
+    } else if (gameState === 'paused') {
+        resumeRound();
     }
 });
 
-function loop() {
-    ctx.clearRect(0, 0, width, height);
-    
-    // Calculate Multi-Body Collisions
-    for (let i = 0; i < bananas.length; i++) {
-        for (let j = i + 1; j < bananas.length; j++) {
-            resolveCollision(bananas[i], bananas[j]);
-        }
-    }
+window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && gameState === 'playing') pauseButton.click();
+    else if (event.key === 'Escape' && gameState === 'paused') resumeRound();
+});
 
+canvas.addEventListener('pointerdown', (event) => {
+    if (gameState !== 'playing') return;
+    event.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const pointerX = event.clientX - rect.left;
+    const pointerY = event.clientY - rect.top;
     for (let i = bananas.length - 1; i >= 0; i--) {
-        bananas[i].update();
-        bananas[i].draw();
+        const banana = bananas[i];
+        if (Math.hypot(pointerX - banana.x, pointerY - banana.y) < banana.radius * 1.5) {
+            bananas.splice(i, 1);
+            const now = performance.now();
+            combo = now - lastHitTime < 1100 ? combo + 1 : 1;
+            lastHitTime = now;
+            score += 10 + Math.min(combo - 1, 5) * 5;
+            updateScore();
+            for (let particle = 0; particle < 22; particle++) particles.push(new Particle(banana.x, banana.y));
+            break;
+        }
     }
+}, { passive: false });
 
-    for (let i = particles.length - 1; i >= 0; i--) {
-        particles[i].update();
-        particles[i].draw();
-        if (particles[i].life <= 0) {
-            particles.splice(i, 1);
+function loop(now) {
+    const elapsed = Math.min(48, now - (lastFrame || now));
+    const step = elapsed / 16.667;
+    lastFrame = now;
+    ctx.clearRect(0, 0, width, height);
+
+    if (gameState === 'playing') {
+        timeLeft -= elapsed / 1000;
+        timeDisplay.textContent = String(Math.max(0, Math.ceil(timeLeft)));
+        if (timeLeft <= 0) finishRound();
+        for (let i = 0; i < bananas.length; i++) {
+            for (let j = i + 1; j < bananas.length; j++) resolveCollision(bananas[i], bananas[j]);
+        }
+        for (const banana of bananas) banana.update(step);
+        for (let i = particles.length - 1; i >= 0; i--) {
+            particles[i].update(step);
+            if (particles[i].life <= 0) particles.splice(i, 1);
         }
     }
 
-    requestAnimationFrame(loop);
+    for (const banana of bananas) banana.draw();
+    for (const particle of particles) particle.draw();
+    window.requestAnimationFrame(loop);
 }
 
-// Initialize
-spawnBanana();
-loop();
+window.requestAnimationFrame(loop);
